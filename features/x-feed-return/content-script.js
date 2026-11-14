@@ -7,7 +7,8 @@
     let anchor = null;
     let recovery = null;
     let host = null;
-    let popupHost = null;
+    let expanded = false;
+    let settleUntil = 0;
     let bannerPostId = null;
     let feedSnapshot = [];
     let timer = null;
@@ -61,19 +62,24 @@
         }
     }
 
+    const SNAPSHOT_SIZE = 5;
+
+    // Ads are wrapped in placementTracking and carry an "Ad"/"Promoted" label outside the post text.
+    function isAd(article) {
+        if (article.closest('[data-testid="placementTracking"]')) return true;
+        return Array.from(article.querySelectorAll('span')).some((span) => !span.firstElementChild &&
+            /^(?:Ad|Promoted)$/.test(span.textContent.trim()) && !span.closest('[data-testid="tweetText"]'));
+    }
+
     function snapshotPosts(posts) {
-        return posts.slice(0, 3).map((post) => ({
-            id: post.id,
-            url: post.url,
-            author: '@' + new URL(post.url).pathname.split('/')[1],
-            text: Array.from(post.article.querySelectorAll('[data-testid="tweetText"]'))
-                .map((element) => element.innerText || element.textContent || '').join('\n\n').trim().slice(0, 12000),
-        }));
+        // Keep live article references; they are cloned only once a refresh is detected.
+        return posts.filter((post) => !isAd(post.article)).slice(0, SNAPSHOT_SIZE)
+            .map((post) => ({ id: post.id, url: post.url, article: post.article }));
     }
 
     function updateSnapshot(posts, replace = false) {
         const next = snapshotPosts(posts);
-        // Keep the original feed's first three posts when X virtualizes them away.
+        // Keep the original feed's first posts when X virtualizes them away.
         if (replace || !feedSnapshot.length) feedSnapshot = next;
         else if (feedSnapshot.every((post, index) => post.id === next[index]?.id)) feedSnapshot = next;
     }
@@ -83,83 +89,85 @@
     }
 
     function dismiss() {
-        closePopup();
         host?.remove();
         host = null;
         recovery = null;
         bannerPostId = null;
+        expanded = false;
     }
 
-    function closePopup() {
-        if (!popupHost) return;
-        popupHost.shadowRoot.querySelector('dialog').close();
-        popupHost.remove();
-        popupHost = null;
-        host?.shadowRoot.querySelector('.open')?.focus({ preventScroll: true });
+    // X themes (Default / Dim / Lights out) are set by body background, not prefers-color-scheme.
+    function xTheme() {
+        const [r, g, b] = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [0, 0, 0]).map(Number);
+        if (r + g + b > 600) return 'light';
+        return r + g + b > 40 ? 'dim' : 'dark';
     }
 
-    function openPopup() {
-        if (!recovery?.length || popupHost) return;
-        popupHost = document.createElement('div');
-        const shadow = popupHost.attachShadow({ mode: 'open' });
-        shadow.innerHTML = `
-            <style>
-                :host { all: initial; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-                dialog { box-sizing: border-box; width: min(580px, calc(100vw - 32px)); max-height: calc(100dvh - 48px);
-                    padding: 0; border: 1px solid #384b5b; border-radius: 22px; background: #101923; color: #f1f6fa;
-                    box-shadow: 0 24px 100px #0008; overflow-y: auto; font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-                dialog::backdrop { background: #0009; backdrop-filter: blur(4px); }
-                header { position: sticky; top: 0; display: flex; align-items: center; gap: 16px; padding: 20px 24px;
-                    background: #101923; border-bottom: 1px solid #2a3947; z-index: 1; }
-                header > div { flex: 1; }
-                h2 { font-size: 18px; line-height: 1.3; margin: 0; flex: 1; }
-                header p { color: #94a8ba; font-size: 12px; margin: 4px 0 0; }
-                .close { flex-shrink: 0; width: 36px; height: 36px; border: 0; border-radius: 50%;
-                    display: inline-flex; align-items: center; justify-content: center; padding: 0;
-                    background: #ffffff0c; color: inherit; cursor: pointer; }
-                .close:hover { background: #ffffff1a; }
-                .posts { padding: 0 24px; }
-                article { padding: 22px 0; border-bottom: 1px solid #2a3947; }
-                article:last-child { border-bottom: 0; }
-                .author { margin: 0 0 10px; font-weight: 650; color: #c0d2e2; }
-                .text { margin: 0 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-                a { color: #83cbff; text-decoration: none; overflow-wrap: anywhere; }
-                a:hover { text-decoration: underline; }
-                a:focus-visible, button:focus-visible { outline: 2px solid #83cbff; outline-offset: 4px; }
-            </style>
-            <dialog aria-labelledby="previous-posts-title">
-                <header><div><h2 id="previous-posts-title">Posts before refresh</h2>
-                    <p>The first posts from your previous feed</p></div>
-                    <button class="close" type="button" aria-label="Close previous posts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
-                <div class="posts"></div>
-            </dialog>`;
-        const list = shadow.querySelector('.posts');
-        for (const post of recovery) {
-            const article = document.createElement('article');
-            const author = document.createElement('p');
-            author.className = 'author';
-            author.textContent = post.author;
-            const text = document.createElement('p');
-            text.className = 'text';
-            text.textContent = post.text || 'This post contains media or has no text preview.';
-            const link = document.createElement('a');
-            link.href = post.url;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.textContent = post.url;
-            article.append(author, text, link);
-            list.appendChild(article);
-        }
-        const dialog = shadow.querySelector('dialog');
-        shadow.querySelector('.close').addEventListener('click', closePopup);
-        dialog.addEventListener('cancel', (event) => { event.preventDefault(); closePopup(); });
-        dialog.addEventListener('click', (event) => {
-            if (event.target !== dialog) return;
-            const rect = dialog.getBoundingClientRect();
-            if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closePopup();
+    const BORDERS = { dark: 'rgb(47, 51, 54)', dim: 'rgb(56, 68, 77)', light: 'rgb(239, 243, 244)' };
+
+    // A static copy of X's own markup, so it keeps X's styling and media but none of its behavior.
+    function clonePost(post) {
+        const node = post.article.cloneNode(true);
+        // Renamed so neither this script nor X's keyboard navigation treats the copy as a live post.
+        node.setAttribute('data-testid', 'toolkitPreviousTweet');
+        node.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
+        // The "more" menu and Grok would be dead buttons; the action bar stays and opens the post instead.
+        node.querySelectorAll('[data-testid="caret"], button[aria-label*="Grok" i]')
+            .forEach((element) => element.remove());
+        // Video sources are blob URLs tied to X's player; show the poster frame instead.
+        node.querySelectorAll('video').forEach((video) => {
+            if (!video.poster) return video.remove();
+            const image = document.createElement('img');
+            image.src = video.poster;
+            image.alt = '';
+            image.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover;';
+            video.replaceWith(image);
         });
-        (document.body || document.documentElement).appendChild(popupHost);
-        dialog.showModal();
+        node.style.cursor = 'pointer';
+        return node;
+    }
+
+    function renderPosts() {
+        const list = host?.querySelector('.toolkit-feed-return-posts');
+        if (!list) return;
+        list.replaceChildren();
+        if (!expanded) return;
+        const border = BORDERS[host.dataset.theme] || BORDERS.dark;
+        for (const post of recovery) {
+            const cell = document.createElement('div');
+            cell.style.borderBottom = '1px solid ' + border;
+            cell.dataset.url = post.url;
+            cell.appendChild(post.node);
+            list.appendChild(cell);
+        }
+    }
+
+    function restorePosts() {
+        if (!recovery?.length || expanded) return;
+        expanded = true;
+        // The inserted posts push the feed down; that is not another refresh.
+        anchor = null;
+        ignoreUntil = performance.now() + 1000;
+        // Pause refresh detection only while X re-lays out the taller cell; later refreshes still count.
+        settleUntil = performance.now() + 2000;
+        // Once the posts are back the banner's job is done, so it goes away.
+        host.querySelector('.toolkit-feed-return-banner')?.remove();
+        renderPosts();
+        schedule();
+    }
+
+    function onPostsClick(event) {
+        // Keep clicks away from X's delegated React handlers on the surrounding cell.
+        event.stopPropagation();
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (String(getSelection()).trim()) return;
+        event.preventDefault();
+        const postUrl = event.target.closest('[data-url]')?.dataset.url;
+        // Reply/repost/like/views can't act on a copy, so they open the real post to act there.
+        const link = !event.target.closest('[role="group"]') && event.target.closest('a[href]');
+        const url = link ? link.href : postUrl;
+        // A new tab keeps this feed (and the recovered posts) in place.
+        if (url) window.open(url, '_blank', 'noopener');
     }
 
     function mountBanner(posts) {
@@ -171,41 +179,59 @@
         ignoreUntil = performance.now() + 250;
     }
 
+    const COLLAPSED_LABEL = 'Wait, I didn’t finish reading those posts. Bring them back!';
+
     function showBanner(previousPosts, posts) {
         if (!previousPosts.length || !posts.length) return;
         dismiss();
-        recovery = previousPosts.map((post) => ({ ...post }));
+        recovery = previousPosts.map((post) => ({ id: post.id, url: post.url, node: clonePost(post) }));
         bannerPostId = posts[0].id;
+        // Light-DOM wrapper: the copied posts need X's page stylesheet, which shadow DOM would block.
         host = document.createElement('div');
         host.id = 'toolkit-feed-return';
-        const shadow = host.attachShadow({ mode: 'open' });
+        host.dataset.theme = xTheme();
+        const banner = document.createElement('div');
+        banner.className = 'toolkit-feed-return-banner ' + host.dataset.theme;
+        const list = document.createElement('div');
+        list.className = 'toolkit-feed-return-posts';
+        list.addEventListener('click', onPostsClick);
+        list.addEventListener('auxclick', (event) => event.stopPropagation());
+        host.append(banner, list);
+        const shadow = banner.attachShadow({ mode: 'open' });
         shadow.innerHTML = `
             <style>
-                :host { all: initial; display: block; box-sizing: border-box; width: 100%; padding: 12px 16px;
-                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color-scheme: light dark; }
-                .banner { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 15px;
-                    background: #152330; color: #f7fbff; border: 1px solid #43617a; animation: appear .2s ease-out; }
-                button { font: inherit; color: inherit; border: 0; cursor: pointer; }
-                .open { display: flex; flex: 1; align-items: center; gap: 12px; padding: 9px 12px;
-                    border-radius: 13px; background: transparent; text-align: left; font-size: 14px; font-weight: 600; line-height: 1.4; }
-                .open:hover { background: #ffffff12; }
-                .icon { color: #83cbff; flex-shrink: 0; }
-                .close { display: inline-flex; align-items: center; justify-content: center; padding: 0;
-                    border-radius: 50%; background: transparent; width: 36px; height: 36px; flex-shrink: 0; }
-                .close:hover { background: #ffffff18; }
-                button:focus-visible { outline: 2px solid #83cbff; outline-offset: 2px; }
-                @keyframes appear { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+                /* Mirrors X's "Show N posts" row, with a mint accent so it reads as the toolkit's. */
+                :host { all: initial; display: block; box-sizing: border-box; width: 100%;
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                    --accent: #5fd4b4; --border: rgb(47, 51, 54); --muted: rgb(113, 118, 123);
+                    --hover: #5fd4b40d; --close-hover: #ffffff14; --strong: #e7e9ea; }
+                :host(.dim) { --border: rgb(56, 68, 77); --muted: rgb(139, 152, 165); --strong: #f7f9f9; }
+                :host(.light) { --accent: #0b8a6c; --border: rgb(239, 243, 244); --muted: rgb(83, 100, 113);
+                    --hover: #0b8a6c0d; --close-hover: #0f14190d; --strong: #0f1419; }
+                .banner { position: relative; display: flex; align-items: center; min-height: 52px;
+                    border-bottom: 1px solid var(--border); color: var(--accent); animation: appear .2s ease-out; }
+                button { font: inherit; color: inherit; border: 0; cursor: pointer; background: transparent; }
+                .open { flex: 1; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 8px;
+                    padding: 14px 52px; text-align: center; font-size: 15px; font-weight: 400; line-height: 20px; transition: background .15s; }
+                .open:hover { background: var(--hover); }
+                .icon { flex-shrink: 0; }
+                .close { position: absolute; right: 8px; display: inline-flex; align-items: center; justify-content: center;
+                    padding: 0; border-radius: 50%; width: 34px; height: 34px; color: var(--muted); }
+                .close:hover { background: var(--close-hover); color: var(--strong); }
+                button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+                @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
                 @media (prefers-reduced-motion: reduce) { .banner { animation: none; } }
             </style>
             <div class="banner" role="status" aria-live="polite">
-                <button class="open" type="button" aria-haspopup="dialog">
-                    <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>
-                    <span>See posts that appeared before refresh</span>
+                <button class="open" type="button">
+                    <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>
+                    <span></span>
                 </button>
-                <button class="close" type="button" aria-label="Dismiss previous posts banner"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+                <button class="close" type="button" aria-label="Dismiss previous posts banner"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
             </div>`;
+        shadow.querySelector('span').textContent = COLLAPSED_LABEL;
         shadow.querySelector('.close').addEventListener('click', dismiss);
-        shadow.querySelector('.open').addEventListener('click', openPopup);
+        shadow.querySelector('.open').addEventListener('click', restorePosts);
         mountBanner(posts);
     }
 
@@ -258,7 +284,7 @@
         const tracked = anchor;
         const scrolling = touching || scrollbarDragging || performance.now() <= ignoreUntil;
         let lost = false;
-        if (tracked && !scrolling) {
+        if (tracked && !scrolling && performance.now() > settleUntil) {
             const previous = posts.find((post) => post.id === tracked.id);
             const displaced = previous && current.id !== tracked.id &&
                 (previous.rect.bottom <= 80 || previous.rect.top >= innerHeight ||
@@ -307,18 +333,16 @@
     document.addEventListener('click', (event) => {
         const control = event.target instanceof Element ? event.target.closest('a, [role="tab"], button, [role="button"]') : null;
         if (!control) return;
-        const home = control.matches('a[href="/home"]');
         const inTimeline = !!control.closest('[data-testid="primaryColumn"]');
         const timelineRefresh = inTimeline && (control.matches('[role="tab"]') ||
             /^(?:see|show)\s+(?:[\d,]+\s+(?:new\s+)?|new\s+)(?:posts?|tweets?)$/i.test((control.innerText || control.textContent).trim()));
-        if (home || timelineRefresh) suppressManualRefresh();
+        // Home-button refreshes are deliberately not suppressed: they also show the banner.
+        if (timelineRefresh) suppressManualRefresh();
     }, true);
     window.addEventListener('keydown', (event) => {
         if (SCROLL_KEYS.has(event.key)) onScrollIntent();
-        if (event.key === 'Escape') {
-            if (popupHost) closePopup();
-            else dismiss();
-        }
+        // Escape dismisses the banner, but never posts the user already restored.
+        if (event.key === 'Escape' && !expanded) dismiss();
     });
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', () => { anchor = null; schedule(); }, { passive: true });
