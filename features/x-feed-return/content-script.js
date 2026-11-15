@@ -237,6 +237,12 @@
 
     function check() {
         timer = null;
+        // Media viewers and the compose dialog are overlays: the feed stays mounted underneath,
+        // so keep the restored posts and the remembered route untouched until the overlay closes.
+        if (/^\/[^/]+\/status\/\d+\/(?:photo|video)\/\d+|^\/compose(?:\/|$)/.test(location.pathname)) {
+            anchor = null;
+            return;
+        }
         const nextRoute = location.pathname + location.search;
         // A refresh can briefly remove the tab bar; that is not a tab switch.
         const nextTab = document.querySelector('[data-testid="primaryColumn"] [role="tab"][aria-selected="true"]')?.textContent.trim() || (nextRoute === route ? tab : '');
