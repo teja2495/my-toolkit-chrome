@@ -10,9 +10,9 @@
     style.textContent = `${CELL_SELECTOR}[${HIDDEN_ATTR}] { display: none !important; }`;
     (document.head || document.documentElement).appendChild(style);
 
-    // Ads are wrapped in placementTracking or carry an "Ad"/"Promoted" label outside the post text.
+    // Ads carry an "Ad"/"Promoted" label outside the post text. placementTracking is not a reliable
+    // signal: X also wraps organic video players in it once they start playing.
     function isAdCell(cell) {
-        if (cell.querySelector('[data-testid="placementTracking"]')) return true;
         const article = cell.querySelector('article[data-testid="tweet"]');
         if (!article) return false;
         return Array.from(article.querySelectorAll('span')).some((span) => !span.firstElementChild &&

@@ -64,9 +64,8 @@
 
     const SNAPSHOT_SIZE = 5;
 
-    // Ads are wrapped in placementTracking and carry an "Ad"/"Promoted" label outside the post text.
+    // Ads carry an "Ad"/"Promoted" label outside the post text (placementTracking also wraps organic videos).
     function isAd(article) {
-        if (article.closest('[data-testid="placementTracking"]')) return true;
         return Array.from(article.querySelectorAll('span')).some((span) => !span.firstElementChild &&
             /^(?:Ad|Promoted)$/.test(span.textContent.trim()) && !span.closest('[data-testid="tweetText"]'));
     }
