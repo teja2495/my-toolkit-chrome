@@ -80,6 +80,18 @@
         },
         {
             "matches": [
+                "*://www.amazon.com/cpe/yourpayments/*"
+            ],
+            "js": [
+                "features/amazon-transactions-filter/content-script.js"
+            ],
+            "css": [
+                "features/amazon-transactions-filter/styles.css"
+            ],
+            "run_at": "document_idle"
+        },
+        {
+            "matches": [
                 "*://claude.ai/*",
                 "*://claude.com/*"
             ],

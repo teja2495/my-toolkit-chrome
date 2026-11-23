@@ -1,0 +1,203 @@
+/* Transactions page: hide Amazon's site header, footer and extras, keeping only the wallet UI. */
+html.tk-amzn-wallet-only #shortcut-menu,
+html.tk-amzn-wallet-only #navbar-main,
+html.tk-amzn-wallet-only #navbar,
+html.tk-amzn-wallet-only #nav-main,
+html.tk-amzn-wallet-only #skiplink,
+html.tk-amzn-wallet-only #navFooter,
+html.tk-amzn-wallet-only .nav-footer-line,
+html.tk-amzn-wallet-only #rhf,
+html.tk-amzn-wallet-only #sis_pixel_r2,
+html.tk-amzn-wallet-only [data-toolkit-amzn-chrome-hidden] {
+    display: none !important;
+}
+
+/* Amazon's wallet grey across the whole window, with breathing room around the content. */
+html.tk-amzn-wallet-only,
+html.tk-amzn-wallet-only body,
+html.tk-amzn-wallet-only #a-page,
+html.tk-amzn-wallet-only .a-page {
+    background: #eaeded !important;
+}
+
+html.tk-amzn-wallet-only body {
+    min-height: 100vh;
+    padding: 32px 24px 48px !important;
+    box-sizing: border-box;
+}
+
+/* Filter card in a left sidebar, pinned beside Amazon's own list (positioned by the script).
+   The root itself sits just above the list and takes no space. Sizes match SIDEBAR_WIDTH/CARD_GAP. */
+#toolkit-amzn-txn-root {
+    height: 0;
+    flex-shrink: 0;
+    font-family: "Amazon Ember", Arial, sans-serif;
+    font-size: 13px;
+    color: #0f1111;
+}
+
+#toolkit-amzn-txn-root .tk-panel {
+    position: fixed;
+    z-index: 10;
+    box-sizing: border-box;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    padding: 24px 24px 12px;
+    background: #fff;
+    border-radius: 12px;
+}
+
+/* The page itself doesn't scroll; Amazon's list scrolls inside its own rounded card instead. */
+html.tk-amzn-fit {
+    overflow: hidden !important;
+}
+
+/* Amazon's list: its own scroll box, sized by the script (--tk-amzn-list-h) to end above the window bottom. */
+[data-toolkit-amzn-list] {
+    flex: none !important;
+    height: var(--tk-amzn-list-h, auto) !important;
+    max-height: var(--tk-amzn-list-h, none) !important;
+    margin-left: 324px !important;
+    overflow-x: hidden !important;
+    overflow-y: hidden !important; /* scrolled by the script only, so it can stop at the last row */
+    background: #fff;
+    border-radius: 12px;
+}
+
+/* Padding past the last row keeps Amazon from seeing the list end, so filtering never triggers a load
+   (scrolling stops at the last row, so it's never seen). The scrollbar would only measure that padding,
+   so hide it. The script drops the padding while you ask for the next page. */
+[data-toolkit-amzn-list] {
+    scrollbar-width: none;
+}
+
+[data-toolkit-amzn-list][data-toolkit-amzn-padded] [data-toolkit-amzn-rows] {
+    padding-bottom: 300vh !important;
+}
+
+/* While Load more fetches: a few pixels that change per request (see requestPage). */
+[data-toolkit-amzn-list]:not([data-toolkit-amzn-padded]) [data-toolkit-amzn-rows] {
+    padding-bottom: var(--tk-amzn-load-pad, 0px) !important;
+}
+
+/* Amazon's list end marker / footer (anything in or after the rows that isn't a transaction). It sits right
+   after the last row, so hiding rows on a filter change brings it into view and Amazon loads a page. Keep it
+   hidden except while Load more is fetching. */
+[data-toolkit-amzn-list][data-toolkit-amzn-padded] [data-toolkit-amzn-rows] > :not(:has(a[data-testid="transaction-link"])),
+[data-toolkit-amzn-list][data-toolkit-amzn-padded] [data-toolkit-amzn-rows] ~ * {
+    display: none !important;
+}
+
+@keyframes tk-amzn-spin {
+    to { transform: rotate(360deg); }
+}
+
+#toolkit-amzn-txn-root .tk-total {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin-bottom: 20px;
+}
+
+#toolkit-amzn-txn-root .tk-total-amount {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+#toolkit-amzn-txn-root .tk-total .tk-muted {
+    font-size: 14px;
+}
+
+#toolkit-amzn-txn-root .tk-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+#toolkit-amzn-txn-root .tk-label {
+    flex: 0 0 100%;
+    color: #565959;
+    font-weight: 700;
+}
+
+#toolkit-amzn-txn-root .tk-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border: 1px solid #d5d9d9;
+    border-radius: 999px;
+    background: #fff;
+    color: #0f1111;
+    font: inherit;
+    cursor: pointer;
+}
+
+#toolkit-amzn-txn-root .tk-chip:hover {
+    background: #f7fafa;
+}
+
+#toolkit-amzn-txn-root .tk-chip-active {
+    border-color: #007185;
+    background: #edfdff;
+    color: #007185;
+    font-weight: 700;
+}
+
+#toolkit-amzn-txn-root .tk-chip-extra {
+    color: #565959;
+    font-weight: 400;
+}
+
+#toolkit-amzn-txn-root .tk-muted {
+    color: #565959;
+}
+
+/* Count line: "N transactions" with the Load more button beside it. */
+#toolkit-amzn-txn-root .tk-count-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+#toolkit-amzn-txn-root .tk-load-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    border: 1px solid #d5d9d9;
+    border-radius: 999px;
+    background: #fff;
+    color: #007185;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#toolkit-amzn-txn-root .tk-load-more[hidden] {
+    display: none;
+}
+
+#toolkit-amzn-txn-root .tk-load-more:hover:not(:disabled) {
+    background: #f7fafa;
+}
+
+#toolkit-amzn-txn-root .tk-load-more:disabled {
+    cursor: default;
+    color: #565959;
+}
+
+/* Small spinner inside the button while a page loads. */
+#toolkit-amzn-txn-root .tk-load-more.tk-loading::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border: 2px solid #d5d9d9;
+    border-top-color: #007185;
+    border-radius: 50%;
+    animation: tk-amzn-spin 0.8s linear infinite;
+}
