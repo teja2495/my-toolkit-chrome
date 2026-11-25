@@ -27,6 +27,15 @@
         },
         {
             "matches": [
+                "*://www.youtube.com/*"
+            ],
+            "js": [
+                "features/youtube-player-dim/content-script.js"
+            ],
+            "run_at": "document_idle"
+        },
+        {
+            "matches": [
                 "<all_urls>"
             ],
             "js": [
