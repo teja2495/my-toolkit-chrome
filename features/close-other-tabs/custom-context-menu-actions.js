@@ -1,4 +1,8 @@
+importScripts('/features/save-page-as-html/save-page-as-html.js');
+
+const TOOLKIT_MENU_ID = 'toolkit';
 const CLOSE_OTHER_TABS_MENU_ID = 'close-other-tabs';
+const SAVE_PAGE_AS_HTML_MENU_ID = 'save-page-as-html';
 const CLOSE_OTHER_TABS_COMMAND_ID = 'close-other-tabs-shortcut';
 
 async function closeOtherTabs(activeTabId) {
@@ -20,10 +24,25 @@ async function closeOtherTabs(activeTabId) {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
-    chrome.contextMenus.create({
-        id: CLOSE_OTHER_TABS_MENU_ID,
-        title: 'Close Other Tabs',
-        contexts: ['all']
+    // Clear old top-level items from previous versions before rebuilding.
+    chrome.contextMenus.removeAll(() => {
+        chrome.contextMenus.create({
+            id: TOOLKIT_MENU_ID,
+            title: 'Toolkit',
+            contexts: ['all']
+        });
+        chrome.contextMenus.create({
+            id: CLOSE_OTHER_TABS_MENU_ID,
+            parentId: TOOLKIT_MENU_ID,
+            title: 'Close Other Tabs',
+            contexts: ['all']
+        });
+        chrome.contextMenus.create({
+            id: SAVE_PAGE_AS_HTML_MENU_ID,
+            parentId: TOOLKIT_MENU_ID,
+            title: 'Save as HTML',
+            contexts: ['all']
+        });
     });
 });
 
@@ -34,6 +53,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
         return;
     }
 
+    if (info.menuItemId === SAVE_PAGE_AS_HTML_MENU_ID) {
+        await savePageAsHtml(tab);
+    }
 });
 
 chrome.commands.onCommand.addListener(async (command) => {

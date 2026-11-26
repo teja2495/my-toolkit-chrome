@@ -142,7 +142,9 @@
         "storage",
         "tabs",
         "contextMenus",
-        "bookmarks"
+        "bookmarks",
+        "scripting",
+        "downloads"
     ],
     "background": {
         "service_worker": "features/close-other-tabs/custom-context-menu-actions.js"
