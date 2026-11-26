@@ -1,62 +1,57 @@
+// Auto-enter theater mode on /watch pages by clicking the player's size button
+// only when the page isn't already in theater mode (the button is a toggle).
 (function() {
   'use strict';
 
-  let lastUrl = location.href;
-  let pendingTimeout = null;
+  const POLL_MS = 500;
+  const CLICK_COOLDOWN_MS = 1500; // give YouTube time to apply a click before retrying
+  const MAX_WAIT_MS = 20000;
 
-  function isWatchUrl(url) {
-    try {
-      const parsed = new URL(url);
-      return parsed.hostname === 'www.youtube.com' && parsed.pathname === '/watch';
-    } catch (_) {
-      return false;
-    }
+  let pollTimer = null;
+
+  function isWatchPage() {
+    return location.hostname === 'www.youtube.com' && location.pathname === '/watch';
   }
 
-  function dispatchTKeyPress() {
-    const keyEventOptions = {
-      key: 't',
-      code: 'KeyT',
-      keyCode: 84,
-      which: 84,
-      bubbles: true,
-      cancelable: true,
-      composed: true
+  function isTheaterOrFullscreen(flexy) {
+    return flexy.hasAttribute('theater') || flexy.hasAttribute('fullscreen') || !!document.fullscreenElement;
+  }
+
+  function ensureTheater() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    if (!isWatchPage()) return;
+
+    // YouTube also reads this cookie on full page loads to start in theater mode.
+    document.cookie = 'wide=1; domain=.youtube.com; path=/; max-age=31536000';
+
+    const startedAt = Date.now();
+    let lastClickAt = 0;
+
+    const tick = () => {
+      const flexy = document.querySelector('ytd-watch-flexy');
+      if (!isWatchPage() || Date.now() - startedAt > MAX_WAIT_MS || (flexy && isTheaterOrFullscreen(flexy))) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        return;
+      }
+
+      // A click before the player is initialized is silently ignored, so keep
+      // retrying until the theater attribute actually shows up.
+      const sizeButton = document.querySelector('#movie_player .ytp-size-button');
+      if (flexy && sizeButton && Date.now() - lastClickAt > CLICK_COOLDOWN_MS) {
+        lastClickAt = Date.now();
+        sizeButton.click();
+      }
     };
 
-    const target = document.activeElement && document.activeElement !== document.body
-      ? document.activeElement
-      : document;
-
-    target.dispatchEvent(new KeyboardEvent('keydown', keyEventOptions));
-    target.dispatchEvent(new KeyboardEvent('keyup', keyEventOptions));
+    pollTimer = setInterval(tick, POLL_MS);
+    tick();
   }
 
-  function scheduleTKeyPress() {
-    if (!isWatchUrl(location.href)) return;
-
-    if (pendingTimeout) {
-      clearTimeout(pendingTimeout);
-    }
-
-    pendingTimeout = setTimeout(() => {
-      dispatchTKeyPress();
-      pendingTimeout = null;
-    }, 500);
-  }
-
-  function observeUrlChanges() {
-    const observer = new MutationObserver(() => {
-      const currentUrl = location.href;
-      if (currentUrl !== lastUrl) {
-        lastUrl = currentUrl;
-        scheduleTKeyPress();
-      }
-    });
-
-    observer.observe(document, { childList: true, subtree: true });
-  }
-
-  scheduleTKeyPress();
-  observeUrlChanges();
+  // YouTube is an SPA; this fires after each in-app navigation.
+  document.addEventListener('yt-navigate-finish', ensureTheater);
+  ensureTheater();
 })();

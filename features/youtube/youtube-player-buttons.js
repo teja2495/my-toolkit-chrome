@@ -264,8 +264,8 @@ style.textContent = `
   }
   #ytp-custom-watch-later-btn:hover {
     opacity: 0.8;
-    background-color: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
+    /* The player's pill-shaped control bar already highlights; skip the square box */
+    background: transparent !important;
   }
   #ytp-custom-watch-later-btn svg {
     width: 50px;
