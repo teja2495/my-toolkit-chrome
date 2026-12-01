@@ -178,7 +178,7 @@
         ignoreUntil = performance.now() + 250;
     }
 
-    const COLLAPSED_LABEL = 'Wait, I didn’t finish reading those posts. Bring them back!';
+    const COLLAPSED_LABEL = 'Bring them back';
 
     function showBanner(previousPosts, posts) {
         if (!previousPosts.length || !posts.length) return;
@@ -341,8 +341,9 @@
         const inTimeline = !!control.closest('[data-testid="primaryColumn"]');
         const timelineRefresh = inTimeline && (control.matches('[role="tab"]') ||
             /^(?:see|show)\s+(?:[\d,]+\s+(?:new\s+)?|new\s+)(?:posts?|tweets?)$/i.test((control.innerText || control.textContent).trim()));
-        // Home-button refreshes are deliberately not suppressed: they also show the banner.
-        if (timelineRefresh) suppressManualRefresh();
+        // The Home tab and the X logo both link to /home; tapping either refreshes the feed on purpose.
+        const homeRefresh = control.matches('a[href="/home"]');
+        if (timelineRefresh || homeRefresh) suppressManualRefresh();
     }, true);
     window.addEventListener('keydown', (event) => {
         if (SCROLL_KEYS.has(event.key)) onScrollIntent();
