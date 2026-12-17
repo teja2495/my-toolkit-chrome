@@ -101,15 +101,6 @@
         },
         {
             "matches": [
-                "*://github.com/*"
-            ],
-            "js": [
-                "features/github-mention-autocomplete/content-script.js"
-            ],
-            "run_at": "document_idle"
-        },
-        {
-            "matches": [
                 "*://claude.ai/*",
                 "*://claude.com/*"
             ],
