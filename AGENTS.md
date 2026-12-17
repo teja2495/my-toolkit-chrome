@@ -54,6 +54,7 @@ features/
 - Keep each feature independent; avoid hidden coupling across feature folders.
 - Namespace `chrome.storage` keys per feature (example: `domainBlocker.*`).
 - Add brief comments only where logic is non-obvious.
+- Don't add helper, hint, or instructional text to the UI (for example "Hold and drag to reorder"). I'm the only user and know how the app works. Add it only when I ask.
 
 ## Quality Bar
 
