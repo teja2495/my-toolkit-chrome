@@ -48,3 +48,43 @@
     transform: rotate(360deg);
   }
 }
+
+#toolkit-reddit-video-download-all,
+#toolkit-reddit-video-unsave {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 20px;
+  background: #d93900;
+  color: #fff;
+  font: 600 14px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+#toolkit-reddit-video-download-all:hover:not(:disabled),
+#toolkit-reddit-video-unsave:hover:not(:disabled) {
+  background: #ae2c00;
+}
+
+#toolkit-reddit-video-download-all:focus-visible,
+#toolkit-reddit-video-unsave:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+#toolkit-reddit-video-download-all:disabled,
+#toolkit-reddit-video-unsave:disabled {
+  background: #4a4f52;
+  color: #c5c9cb;
+  cursor: default;
+}
+
+#toolkit-reddit-video-unsave {
+  bottom: 76px;
+}
