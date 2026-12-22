@@ -1,12 +1,6 @@
 # Reddit video download
 
-Adds a download button to the top-right corner of Reddit-hosted videos on the Saved page (`www.reddit.com/user/<name>/saved/`). It does not appear anywhere else on Reddit. The file is saved to `~/Files/Temp/reddit`, named after the post title.
-
-Chrome does not let extensions save outside its download folder, so `~/Downloads/reddit` is a symlink to that folder. To recreate it:
-
-```bash
-mkdir -p ~/Files/Temp/reddit && ln -s ~/Files/Temp/reddit ~/Downloads/reddit
-```
+Adds a download button to the top-right corner of Reddit-hosted videos on the Saved page (`www.reddit.com/user/<name>/saved/`). It does not appear anywhere else on Reddit. The file is saved to `Downloads/reddit`, named after the post title.
 
 It downloads the highest-resolution MP4 listed in the player's `packaged-media-json` attribute, which includes audio, preferring H.264 over VP9. If that is missing or expired, it re-reads the post page. Reddit's `fallback_url` has no audio, so it is only used for silent videos; otherwise the button turns red.
 

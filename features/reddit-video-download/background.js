@@ -1,6 +1,5 @@
 (() => {
   // Relative to Chrome's download folder; Chrome does not allow paths outside it.
-  // ~/Downloads/reddit is a symlink to ~/Files/Temp/reddit.
   const FOLDER = "reddit";
 
   function getFilename(title) {
@@ -21,7 +20,11 @@
       if (url.protocol !== "https:" || !url.hostname.endsWith(".redd.it")) {
         throw new Error("Unexpected video URL");
       }
-      await chrome.downloads.download({ url: url.href, filename: `${FOLDER}/${getFilename(message.title)}` });
+      await chrome.downloads.download({
+        url: url.href,
+        filename: `${FOLDER}/${getFilename(message.title)}`,
+        saveAs: false
+      });
     })().then(
       () => sendResponse({ ok: true }),
       () => sendResponse({ ok: false })
