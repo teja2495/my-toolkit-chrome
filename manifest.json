@@ -89,6 +89,18 @@
         },
         {
             "matches": [
+                "*://www.reddit.com/*"
+            ],
+            "js": [
+                "features/reddit-video-download/content-script.js"
+            ],
+            "css": [
+                "features/reddit-video-download/styles.css"
+            ],
+            "run_at": "document_idle"
+        },
+        {
+            "matches": [
                 "*://www.amazon.com/cpe/yourpayments/*"
             ],
             "js": [

@@ -39,6 +39,9 @@ Configured in [custom-context-menu-actions.js](features/close-other-tabs/custom-
 ### Posts Before Refresh on X (Twitter)
 [X feed return](features/x-feed-return/README.md) — after the feed refreshes automatically or via the Home button, a banner above the first new tweet brings the previous feed's first five posts (ads skipped) back inline, styled like regular tweets. Other manual refreshes (tabs, Show N posts) stay quiet.
 
+### Reddit Video Download
+[Reddit video download](features/reddit-video-download/README.md) — adds a download button to videos on the Reddit Saved page and saves them as MP4 with audio.
+
 ### YouTube Tweaks
 
 - **Player Watch Later button** ([youtube-player-buttons.js](features/youtube/youtube-player-buttons.js)) — adds a Watch Later button directly to the video player controls.

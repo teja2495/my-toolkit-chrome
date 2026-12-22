@@ -1,4 +1,5 @@
 importScripts('/features/save-page-as-html/save-page-as-html.js');
+importScripts('/features/reddit-video-download/background.js');
 
 const TOOLKIT_MENU_ID = 'toolkit';
 const CLOSE_OTHER_TABS_MENU_ID = 'close-other-tabs';
