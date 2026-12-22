@@ -242,6 +242,7 @@
   }
 
   async function downloadAll() {
+    if (!window.confirm("Have you stopped Google Drive sync?")) return;
     const failedInARow = [];
     let count = 0;
     setProgress("0 downloaded");

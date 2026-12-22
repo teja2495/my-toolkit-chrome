@@ -6,7 +6,7 @@ It downloads the highest-resolution MP4 listed in the player's `packaged-media-j
 
 RedGifs embeds have no Reddit player, so `background.js` looks up the HD MP4 through the RedGifs API with a temporary anonymous token.
 
-A **Download all** button in the bottom-right corner works through the whole Saved list: it downloads one video at a time, waits for the file to finish, pauses 5 seconds, and scrolls to load more until Reddit's feed ends. Clicking it during a run stops after the current video.
+A **Download all** button in the bottom-right corner asks whether Google Drive sync is stopped, then works through the whole Saved list: it downloads one video at a time, waits for the file to finish, pauses 5 seconds, and scrolls to load more until Reddit's feed ends. Clicking it during a run stops after the current video.
 
 - Downloaded post IDs are kept in `chrome.storage.local` (`redditVideoDownload.downloadedPosts`), so later runs continue where the last one stopped. The buttons on individual videos ignore this history.
 - A failed video is retried once after a minute, then left with a red button. Three failures in a row stop the run, since that usually means rate limiting. Deleted videos are skipped.
